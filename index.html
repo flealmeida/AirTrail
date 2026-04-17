@@ -112,10 +112,11 @@
 
 <div class="stats-bar">
   <div class="stat"><div class="val" id="s-total">—</div><div class="lbl">Total Flights</div></div>
+  <div class="stat"><div class="val" id="s-distance">—</div><div class="lbl">km Flown</div></div>
+  <div class="stat"><div class="val" id="s-airtime">—</div><div class="lbl">Time in Air</div></div>
+  <div class="stat"><div class="val" id="s-longest">—</div><div class="lbl">Longest Flight</div></div>
   <div class="stat"><div class="val" id="s-countries">—</div><div class="lbl">Cities Visited</div></div>
   <div class="stat"><div class="val" id="s-trips">—</div><div class="lbl">Unique Trips</div></div>
-  <div class="stat"><div class="val" id="s-years">—</div><div class="lbl">Years Flying</div></div>
-  <div class="stat"><div class="val" id="s-busiest">—</div><div class="lbl">Busiest Year</div></div>
 </div>
 
 <div class="filters">
@@ -142,8 +143,8 @@
       <div class="chart-wrap"><canvas id="yearChart"></canvas></div>
     </div>
     <div class="chart-card">
-      <div class="chart-title">Flights by Month</div>
-      <div class="chart-wrap"><canvas id="monthChart"></canvas></div>
+      <div class="chart-title">Distance per Year (km)</div>
+      <div class="chart-wrap"><canvas id="distChart"></canvas></div>
     </div>
     <div class="chart-card">
       <div class="chart-title">Top Destinations</div>
@@ -168,6 +169,8 @@
             <th data-sort="route">Route <span class="sort-icon">↕</span></th>
             <th data-sort="tripName">Trip <span class="sort-icon">↕</span></th>
             <th data-sort="tripType">Type <span class="sort-icon">↕</span></th>
+            <th data-sort="distance">Distance <span class="sort-icon">↕</span></th>
+            <th data-sort="duration">Duration <span class="sort-icon">↕</span></th>
           </tr>
         </thead>
         <tbody id="flight-tbody"></tbody>
@@ -272,10 +275,31 @@ function filtered(){
   });
 }
 
+// ── Helpers ───────────────────────────────────────────────────────
+function parseMins(dur){
+  if(!dur) return 0;
+  const h=parseInt(dur)||0;
+  const m=parseInt((dur.split('h')[1]||'').replace('m',''))||0;
+  return h*60+m;
+}
+function fmtMins(total){
+  return `${Math.floor(total/60)}h ${String(total%60).padStart(2,'0')}m`;
+}
+
 // ── Stats ────────────────────────────────────────────────────────
 function updateStats(){
   const all = FLIGHTS;
   document.getElementById('s-total').textContent = all.length;
+
+  const totalDist = all.reduce((s,f)=>s+(f.distance||0),0);
+  document.getElementById('s-distance').textContent = totalDist.toLocaleString();
+
+  const totalMins = all.reduce((s,f)=>s+parseMins(f.duration),0);
+  document.getElementById('s-airtime').textContent = fmtMins(totalMins);
+
+  const maxMins = Math.max(...all.map(f=>parseMins(f.duration)));
+  const longest = all.find(f=>parseMins(f.duration)===maxMins);
+  document.getElementById('s-longest').textContent = longest ? longest.duration : '—';
 
   const cities = new Set();
   all.forEach(f=>{
@@ -289,13 +313,6 @@ function updateStats(){
   document.getElementById('s-trips').textContent = trips.size;
 
   const years = new Set(all.map(f=>f.year));
-  document.getElementById('s-years').textContent = years.size;
-
-  const byYear = {};
-  all.forEach(f=>{ byYear[f.year]=(byYear[f.year]||0)+1; });
-  const busiest = Object.entries(byYear).sort((a,b)=>b[1]-a[1])[0];
-  document.getElementById('s-busiest').textContent = busiest ? busiest[0] : '—';
-
   const minY = Math.min(...[...years]), maxY = Math.max(...[...years]);
   document.getElementById('header-range').textContent = `${minY} – ${maxY}`;
 }
@@ -395,7 +412,12 @@ function drawMap(flights){
         routes.add(key);
         const color = TYPE_COLOR[f.tripType]||'#8b949e';
         const pts = bezier(ca,cb);
-        L.polyline(pts,{color,weight:1.5,opacity:.55,smoothFactor:1}).addTo(routeLayers);
+        const distLabel = f.distance ? `${f.distance.toLocaleString()} km` : '';
+        const durLabel  = f.duration || '';
+        const tip = `<b>${extractCity(a)} → ${extractCity(b)}</b>${distLabel?`<br>${distLabel}${durLabel?' · '+durLabel:''}` :''}`;
+        L.polyline(pts,{color,weight:1.5,opacity:.55,smoothFactor:1})
+          .bindTooltip(tip,{className:'leaflet-tooltip-dark',sticky:true})
+          .addTo(routeLayers);
       }
     }
   });
@@ -424,11 +446,9 @@ function buildCharts(flights){
   const yearCounts = years.map(y=>flights.filter(f=>f.year===y).length);
   makeBar('yearChart',years,yearCounts,'#58a6ff');
 
-  // Month chart
-  const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const monthCounts=Array(12).fill(0);
-  flights.forEach(f=>{ if(f.date){ const m=new Date(f.date).getMonth(); monthCounts[m]++; }});
-  makeBar('monthChart',monthNames,monthCounts,'#3fb950');
+  // Distance per year chart
+  const yearDist = years.map(y=>flights.filter(f=>f.year===y).reduce((s,f)=>s+(f.distance||0),0));
+  makeBar('distChart',years,yearDist,'#bc8cff');
 
   // Destinations chart
   const destCount={};
@@ -479,6 +499,8 @@ function makeDoughnut(id,labels,data){
 // ── Table ────────────────────────────────────────────────────────
 function buildTable(flights){
   const sorted=[...flights].sort((a,b)=>{
+    if(sortCol==='distance') return ((a.distance||0)-(b.distance||0))*sortDir;
+    if(sortCol==='duration') return (parseMins(a.duration)-parseMins(b.duration))*sortDir;
     let va=a[sortCol]||'', vb=b[sortCol]||'';
     if(sortCol==='date'){va=va||'0000';vb=vb||'0000';}
     return va<vb?sortDir:va>vb?-sortDir:0;
@@ -493,7 +515,9 @@ function buildTable(flights){
       <td class="date">${f.date||'<span class="no-data">—</span>'}</td>
       <td class="route">${esc(f.route)}</td>
       <td class="trip-name">${f.tripLabel?esc(f.tripLabel):'<span class="no-data">—</span>'}</td>
-      <td><span class="badge ${typeKey}">${f.tripType}</span></td>`;
+      <td><span class="badge ${typeKey}">${f.tripType}</span></td>
+      <td style="color:var(--muted)">${f.distance?f.distance.toLocaleString()+' km':'—'}</td>
+      <td style="color:var(--muted)">${f.duration||'—'}</td>`;
     tbody.appendChild(tr);
   });
   document.getElementById('showing-count').textContent=`${sorted.length} of ${FLIGHTS.length} flights`;
