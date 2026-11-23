@@ -118,6 +118,7 @@
   <div class="stat"><div class="val" id="s-longest">—</div><div class="lbl">Longest Flight</div></div>
   <div class="stat"><div class="val" id="s-countries">—</div><div class="lbl">Cities Visited</div></div>
   <div class="stat"><div class="val" id="s-trips">—</div><div class="lbl">Unique Trips</div></div>
+  <div class="stat"><div class="val" id="s-spent">—</div><div class="lbl" id="s-spent-lbl">Total Spent</div></div>
 </div>
 
 <div class="filters">
@@ -155,6 +156,10 @@
       <div class="chart-title">Trip Types</div>
       <div class="chart-wrap"><canvas id="typeChart"></canvas></div>
     </div>
+    <div class="chart-card" style="grid-column:1 / -1">
+      <div class="chart-title">Spend per Year (€)</div>
+      <div class="chart-wrap"><canvas id="spendChart"></canvas></div>
+    </div>
   </div>
 
   <div class="table-card">
@@ -172,6 +177,7 @@
             <th data-sort="tripType">Type <span class="sort-icon">↕</span></th>
             <th data-sort="distance">Distance <span class="sort-icon">↕</span></th>
             <th data-sort="duration">Duration <span class="sort-icon">↕</span></th>
+            <th data-sort="priceEur">Price <span class="sort-icon">↕</span></th>
           </tr>
         </thead>
         <tbody id="flight-tbody"></tbody>
@@ -319,6 +325,11 @@ function updateStats(){
   const trips = new Set(all.map(f=>f.tripLabel).filter(Boolean));
   document.getElementById('s-trips').textContent = trips.size;
 
+  const priced = all.filter(f=>f.priceEur!=null);
+  const totalSpent = priced.reduce((s,f)=>s+f.priceEur,0);
+  document.getElementById('s-spent').textContent = '€'+Math.round(totalSpent).toLocaleString();
+  document.getElementById('s-spent-lbl').textContent = `Spent (${priced.length}/${all.length})`;
+
   const years = new Set(all.map(f=>f.year));
   const minY = Math.min(...[...years]), maxY = Math.max(...[...years]);
   document.getElementById('header-range').textContent = `${minY} – ${maxY}`;
@@ -458,6 +469,10 @@ function buildCharts(flights){
   const yearDist = years.map(y=>flights.filter(f=>f.year===y).reduce((s,f)=>s+(f.distance||0),0));
   makeBar('distChart',years,yearDist,'#bc8cff');
 
+  // Spend per year chart
+  const yearSpend = years.map(y=>Math.round(flights.filter(f=>f.year===y).reduce((s,f)=>s+(f.priceEur||0),0)*100)/100);
+  makeBar('spendChart',years,yearSpend,'#3fb950');
+
   // Destinations chart
   const destCount={};
   flights.forEach(f=>{
@@ -509,6 +524,7 @@ function buildTable(flights){
   const sorted=[...flights].sort((a,b)=>{
     if(sortCol==='distance') return ((a.distance||0)-(b.distance||0))*sortDir;
     if(sortCol==='duration') return (parseMins(a.duration)-parseMins(b.duration))*sortDir;
+    if(sortCol==='priceEur') return ((a.priceEur||0)-(b.priceEur||0))*sortDir;
     let va=a[sortCol]||'', vb=b[sortCol]||'';
     if(sortCol==='date'){va=va||'0000';vb=vb||'0000';}
     return va<vb?sortDir:va>vb?-sortDir:0;
@@ -519,13 +535,17 @@ function buildTable(flights){
   sorted.forEach(f=>{
     const tr=document.createElement('tr');
     const typeKey=f.tripType.replace(/\s+/g,'-');
+    const priceCell=f.priceEur!=null
+      ? `<td style="color:var(--green)"${f.priceOrig&&!f.priceOrig.endsWith(' EUR')?` title="${esc(f.priceOrig)}"`:''}>€${f.priceEur.toFixed(2)}</td>`
+      : `<td class="no-data">—</td>`;
     tr.innerHTML=`
       <td class="date">${f.date||'<span class="no-data">—</span>'}</td>
       <td class="route">${esc(f.route)}</td>
       <td class="trip-name">${f.tripLabel?esc(f.tripLabel):'<span class="no-data">—</span>'}</td>
       <td><span class="badge ${typeKey}">${f.tripType}</span></td>
       <td style="color:var(--muted)">${f.distance?f.distance.toLocaleString()+' km':'—'}</td>
-      <td style="color:var(--muted)">${f.duration||'—'}</td>`;
+      <td style="color:var(--muted)">${f.duration||'—'}</td>
+      ${priceCell}`;
     tbody.appendChild(tr);
   });
   document.getElementById('showing-count').textContent=`${sorted.length} of ${FLIGHTS.length} flights`;
