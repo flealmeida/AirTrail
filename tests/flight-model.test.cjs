@@ -1,0 +1,10 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {buildFlight}=require('../flight-model.js');
+const base={date:'2099-11-21',origin:'Example Origin (AAA)',destination:'Example Destination (BBB)',trip:'Visit Home',distance:'2541',duration:'3h 45m',price:'',currency:'EUR'};
+test('unknown price differs from zero',()=>{assert.equal(buildFlight(base).priceEur,undefined);assert.equal(buildFlight({...base,price:'0'}).priceEur,0)});
+test('rejects invalid calendar dates and negative prices',()=>{assert.throws(()=>buildFlight({...base,date:'2099-02-30'}));assert.throws(()=>buildFlight({...base,price:'-1'}))});
+test('calculates elapsed time across midnight and offsets',()=>{assert.equal(buildFlight({...base,departure:'2099-11-21T23:30',arrival:'2099-11-22T05:00',departureOffset:'+00:00',arrivalOffset:'+01:00'}).duration,'4h 30m')});
+test('foreign prices require explicit euro equivalent',()=>{assert.throws(()=>buildFlight({...base,price:'100',currency:'PLN'}));assert.equal(buildFlight({...base,price:'100',currency:'PLN',priceEur:'23.26'}).priceEur,23.26)});
+test('editing preserves additional data and can clear a price',()=>{const f=buildFlight(base,{flightNumber:'XX123',priceEur:20,priceOrig:'20 EUR'});assert.equal(f.flightNumber,'XX123');assert.equal(f.priceOrig,undefined)});
+test('requires complete timestamps and matching departure date',()=>{assert.throws(()=>buildFlight({...base,departure:'2099-11-21T18:00'}));assert.throws(()=>buildFlight({...base,departure:'2099-11-20T18:00',arrival:'2099-11-21T18:00',departureOffset:'+00:00',arrivalOffset:'+00:00'}))});

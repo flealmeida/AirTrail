@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AirTrail</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -103,13 +104,16 @@
     thead th{padding:8px 10px;font-size:10px}
   }
 </style>
+<link rel="stylesheet" href="manager.css">
 </head>
 <body>
 
 <header>
-  <div class="logo">✈ Air<span>Trail</span></div>
-  <div style="color:var(--muted);font-size:12px" id="header-range"></div>
+  <button type="button" id="dashboard-home" class="logo" aria-label="AirTrail — voltar ao dashboard">✈ Air<span>Trail</span></button>
+  <div class="header-account"><div style="color:var(--muted);font-size:12px" id="header-range"></div><button type="button" id="account-button" aria-label="Entrar na minha conta" aria-controls="manage-panel" aria-expanded="false" title="Minha conta">F</button></div>
 </header>
+<p id="sync-status" class="sync-status" role="status">A carregar dados partilhados…</p>
+<section id="dashboard-panel" aria-label="Dashboard">
 
 <div class="stats-bar">
   <div class="stat"><div class="val" id="s-total">—</div><div class="lbl">Total Flights</div></div>
@@ -137,6 +141,7 @@
   <div class="map-container">
     <div class="section-title">Routes Map</div>
     <div id="map"></div>
+    <p id="local-map-note" class="sync-status" hidden>Para carregar o mapa localmente, executa start-local.ps1 e abre http://localhost:8767. Abrir index.html diretamente pode ser bloqueado pelo OpenStreetMap.</p>
   </div>
 
   <div class="charts-grid">
@@ -186,8 +191,53 @@
   </div>
 </div>
 
+</section>
+<section id="manage-panel" class="manage" lang="pt" aria-label="Minha conta" hidden>
+<div class="manage-heading"><div><h1>Gerir voos</h1><p>O teu histórico, sempre atualizado.</p></div>
+<div class="account-actions"><button id="reload-flights" type="button" hidden>Atualizar</button><button id="export-flights" type="button" hidden>Exportar</button><button id="logout" type="button" hidden>Sair</button></div></div>
+<p id="manage-message" role="status" tabindex="-1"></p>
+<form id="login-form" method="post" aria-labelledby="login-title">
+<h2 id="login-title">Entrar</h2>
+<label for="login-email">Email</label><input id="login-email" name="email" type="email" autocomplete="username" required>
+<label for="login-password">Palavra-passe</label><input id="login-password" name="password" type="password" autocomplete="current-password" required>
+<button type="submit">Entrar</button>
+</form>
+<button id="retry-connection" type="button">Tentar ligação novamente</button>
+<div id="owner-controls" hidden>
+<div class="flight-modes" aria-label="Escolher ação"><button id="mode-new" type="button" aria-pressed="false">Novo voo</button><button id="mode-edit" type="button" aria-pressed="false">Editar voo</button></div>
+<div id="edit-picker" class="edit-picker" hidden>
+<div><label for="edit-year">Ano</label><select id="edit-year"><option value="">Escolhe o ano</option></select></div>
+<div id="flight-picker" hidden><label for="edit-flight">Voo</label><select id="edit-flight"><option value="">Escolhe o voo</option></select></div>
+</div>
+<form id="flight-form" method="post" aria-labelledby="flight-title" hidden>
+<h2 id="flight-title">Novo voo</h2>
+<p>Campos com * são obrigatórios. Os valores guardados ficam visíveis no dashboard público.</p>
+<label for="flight-date">Data da partida *</label><input id="flight-date" name="date" type="date" required>
+<label for="flight-origin">Origem — Cidade (IATA) *</label><input id="flight-origin" name="origin" list="airports" placeholder="Porto (OPO)" maxlength="110" required>
+<label for="flight-destination">Destino — Cidade (IATA) *</label><input id="flight-destination" name="destination" list="airports" placeholder="Warsaw (WAW)" maxlength="110" required>
+<datalist id="airports"></datalist>
+<p><small>Cidades novas sem coordenadas conhecidas aparecem na lista e nas estatísticas, mas podem não aparecer no mapa.</small></p>
+<label for="flight-trip">Nome da viagem</label><input id="flight-trip" name="trip" maxlength="200">
+<label for="flight-distance">Distância (km)</label><input id="flight-distance" name="distance" type="number" min="0" max="50000" step="any">
+<label for="flight-duration">Duração (se não preencheres os horários)</label><input id="flight-duration" name="duration" placeholder="3h 45m">
+<fieldset><legend>Horários locais (opcionais)</legend>
+<p>Preenche partida, chegada e os dois fusos para calcular a duração. Usa o fuso em vigor na data do voo.</p>
+<label for="flight-departure">Partida local</label><input id="flight-departure" name="departure" type="datetime-local">
+<label for="flight-departureOffset">Fuso UTC da partida</label><input id="flight-departureOffset" name="departureOffset" placeholder="+00:00">
+<label for="flight-arrival">Chegada local (incluindo a data)</label><input id="flight-arrival" name="arrival" type="datetime-local">
+<label for="flight-arrivalOffset">Fuso UTC da chegada</label><input id="flight-arrivalOffset" name="arrivalOffset" placeholder="+01:00">
+</fieldset>
+<fieldset><legend>Custo pessoal</legend>
+<p>Deixa o preço vazio se for desconhecido. Usa 0 para custo pessoal zero.</p>
+<label for="flight-price">Preço pago por ti neste voo</label><input id="flight-price" name="price" type="number" min="0" max="1000000" step="0.01">
+<label for="flight-currency">Moeda</label><select id="flight-currency" name="currency"><option>EUR</option><option>PLN</option><option>USD</option><option>GBP</option><option>HKD</option><option>SGD</option><option>THB</option><option>HUF</option><option>CNY</option><option>KRW</option></select>
+<label for="flight-priceEur">Equivalente em EUR (obrigatório para outras moedas)</label><input id="flight-priceEur" name="priceEur" type="number" min="0" max="1000000" step="0.01">
+</fieldset>
+<button type="submit" id="save-flight">Guardar voo</button><button type="button" id="new-flight">Limpar / novo voo</button>
+</form>
+</div></section>
 <script>
-const RAW = [];
+let RAW = [];
 
 // ── City coordinates ──────────────────────────────────────────────
 const COORDS = {
@@ -272,7 +322,7 @@ function processFlights(){
   });
 }
 
-const FLIGHTS = processFlights();
+let FLIGHTS = processFlights();
 
 // ── Filters state ────────────────────────────────────────────────
 let activeYears = new Set();  // empty = All
@@ -332,7 +382,7 @@ function updateStats(){
 
   const years = new Set(all.map(f=>f.year));
   const minY = Math.min(...[...years]), maxY = Math.max(...[...years]);
-  document.getElementById('header-range').textContent = `${minY} – ${maxY}`;
+  document.getElementById('header-range').textContent = all.length ? `${minY} – ${maxY}` : 'Sem voos';
 }
 
 // ── Filters UI ────────────────────────────────────────────────────
@@ -388,6 +438,7 @@ function buildFilters(){
 
 // ── Map ──────────────────────────────────────────────────────────
 const isMobile = () => window.innerWidth <= 768;
+document.getElementById('local-map-note').hidden=location.protocol!=='file:';
 const map = L.map('map',{zoomControl:true, scrollWheelZoom:false, tap:false}).setView([40,15], isMobile()?2:3);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -433,7 +484,7 @@ function drawMap(flights){
         const pts = bezier(ca,cb);
         const distLabel = f.distance ? `${f.distance.toLocaleString()} km` : '';
         const durLabel  = f.duration || '';
-        const tip = `<b>${extractCity(a)} → ${extractCity(b)}</b>${distLabel?`<br>${distLabel}${durLabel?' · '+durLabel:''}` :''}`;
+        const tip = `<b>${esc(extractCity(a))} → ${esc(extractCity(b))}</b>${distLabel?`<br>${distLabel}${durLabel?' · '+esc(durLabel):''}` :''}`;
         L.polyline(pts,{color,weight:1.5,opacity:.55,smoothFactor:1})
           .bindTooltip(tip,{className:'leaflet-tooltip-dark',sticky:true})
           .addTo(routeLayers);
@@ -445,7 +496,7 @@ function drawMap(flights){
     const c=COORDS[city]; if(!c) return;
     const r=Math.max(4,Math.min(10,3+cnt*0.5));
     L.circleMarker(c,{radius:r,fillColor:'#e6edf3',color:'#0d1117',weight:1.5,fillOpacity:.9})
-      .bindTooltip(`<b>${city.charAt(0).toUpperCase()+city.slice(1)}</b><br>${cnt} flight${cnt>1?'s':''}`,
+      .bindTooltip(`<b>${esc(city.charAt(0).toUpperCase()+city.slice(1))}</b><br>${cnt} flight${cnt>1?'s':''}`,
         {className:'leaflet-tooltip-dark',sticky:true})
       .addTo(markerLayers);
   });
@@ -539,19 +590,19 @@ function buildTable(flights){
       ? `<td style="color:var(--green)"${f.priceOrig&&!f.priceOrig.endsWith(' EUR')?` title="${esc(f.priceOrig)}"`:''}>€${f.priceEur.toFixed(2)}</td>`
       : `<td class="no-data">—</td>`;
     tr.innerHTML=`
-      <td class="date">${f.date||'<span class="no-data">—</span>'}</td>
+      <td class="date">${esc(f.date)||'<span class="no-data">—</span>'}</td>
       <td class="route">${esc(f.route)}</td>
       <td class="trip-name">${f.tripLabel?esc(f.tripLabel):'<span class="no-data">—</span>'}</td>
       <td><span class="badge ${typeKey}">${f.tripType}</span></td>
       <td style="color:var(--muted)">${f.distance?f.distance.toLocaleString()+' km':'—'}</td>
-      <td style="color:var(--muted)">${f.duration||'—'}</td>
+      <td style="color:var(--muted)">${esc(f.duration)||'—'}</td>
       ${priceCell}`;
     tbody.appendChild(tr);
   });
   document.getElementById('showing-count').textContent=`${sorted.length} of ${FLIGHTS.length} flights`;
 }
 
-function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function esc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
 // ── Sort headers ─────────────────────────────────────────────────
 document.querySelectorAll('thead th[data-sort]').forEach(th=>{
@@ -596,5 +647,8 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{
   map.setView([40,15], isMobile()?2:3);
 }));
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="flight-model.js"></script>
+<script src="manager.js"></script>
 </body>
 </html>

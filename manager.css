@@ -1,0 +1,37 @@
+[hidden]{display:none!important}
+.header-account{display:flex;align-items:center;gap:16px}
+#dashboard-home{background:none;border:0;color:var(--text);cursor:pointer;min-height:48px;font-family:inherit}
+#account-button{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--blue);font:700 18px inherit;cursor:pointer}
+#account-button:hover,#account-button[aria-expanded="true"]{border-color:var(--blue);background:#1c3047}
+.manage button{min-height:48px;padding:10px 18px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font:inherit;cursor:pointer}
+.manage button[type="submit"]{background:var(--blue);color:#0d1117;font-weight:700}
+.manage{max-width:760px;padding:24px;margin:auto;line-height:1.6}
+.manage h2,.manage p{margin-bottom:16px}
+.manage label{display:block;margin-top:16px;margin-bottom:4px}
+.manage input,.manage select{display:block;width:100%;min-height:48px;padding:10px;background:var(--card);color:var(--text);border:1px solid #767676;border-radius:6px;font:inherit;font-size:16px}
+.manage fieldset{border:1px solid var(--border);border-radius:10px;padding:16px;margin:20px 0}
+.manage legend{padding:0 8px}
+.manage button{margin:12px 8px 0 0}
+.manage button:disabled{opacity:.5;cursor:wait}
+.manage :focus-visible,header button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.manage input:user-invalid{border-color:var(--pink)}
+.sync-status{padding:8px 32px;color:var(--muted);font-size:12px}
+.manage small{color:var(--muted)}
+.manage{max-width:1040px;padding:32px}
+.manage-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:1px solid var(--border);padding-bottom:24px}
+.manage-heading h1{font-size:28px;letter-spacing:-.5px}
+.manage-heading p{color:var(--muted);margin:4px 0 0}
+.account-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.account-actions button{margin:0;padding:8px 14px;background:transparent}
+#manage-message{margin:16px 0;color:var(--muted)}
+#manage-message:empty{display:none}
+.flight-modes{display:flex;justify-content:center;gap:16px;margin:32px 0}
+.flight-modes button{margin:0;min-width:180px;min-height:64px;font-size:18px;font-weight:600}
+.flight-modes button[aria-pressed="true"]{border-color:var(--blue);background:#1c3047;color:var(--blue)}
+.edit-picker{display:grid;grid-template-columns:140px minmax(0,1fr);gap:20px;max-width:720px;margin:0 auto 28px}
+.edit-picker label{margin-top:0}
+#flight-form,#login-form{max-width:720px;margin:0 auto}
+#flight-form{border-top:1px solid var(--border);padding-top:24px}
+.manage input,.manage select{color-scheme:dark}
+@media(max-width:600px){.manage-heading{flex-direction:column;gap:16px}.account-actions{align-self:flex-end}.flight-modes{gap:12px}.flight-modes button{min-width:0;flex:1}.edit-picker{grid-template-columns:1fr}}
+@media(max-width:768px){.sync-status{padding-left:16px;padding-right:16px}.manage{padding:16px}}
