@@ -20,6 +20,10 @@
   if(!window.supabase){$('sync-status').textContent='Sem ligação: a mostrar a cópia publicada. Edição indisponível.';return;}
   const db=window.supabase.createClient('https://bcilhozpzuyrvuahdilr.supabase.co','sb_publishable_ftwY710kkhCPvMPBhZ0tpQ_eNGBKdxs');
   function access(){
+    const signedIn=!!user;
+    $('spend-section').hidden=!signedIn;
+    $('flight-log-section').hidden=!signedIn;
+    if(signedIn) requestAnimationFrame(()=>Object.values(charts).forEach(c=>c.resize()));
     for(const id of ['reload-flights','export-flights']) $(id).hidden=!(user?.id===OWNER&&ready);
     $('account-button').setAttribute('aria-label',user?'Minha conta — editar voos':'Entrar na minha conta');
     $('retry-connection').hidden=ready;
