@@ -161,13 +161,13 @@
       <div class="chart-title">Trip Types</div>
       <div class="chart-wrap"><canvas id="typeChart"></canvas></div>
     </div>
-    <div class="chart-card" style="grid-column:1 / -1">
+    <div id="spend-section" class="chart-card" style="grid-column:1 / -1" hidden>
       <div class="chart-title">Spend per Year (€)</div>
       <div class="chart-wrap"><canvas id="spendChart"></canvas></div>
     </div>
   </div>
 
-  <div class="table-card">
+  <div id="flight-log-section" class="table-card" hidden>
     <div class="table-header">
       <div class="table-title">Flight Log</div>
       <div class="flight-count" id="showing-count"></div>
@@ -176,7 +176,7 @@
       <table>
         <thead>
           <tr>
-            <th data-sort="date">Date <span class="sort-icon">↕</span></th>
+            <th data-sort="date" class="sorted">Date <span class="sort-icon">↓</span></th>
             <th data-sort="route">Route <span class="sort-icon">↕</span></th>
             <th data-sort="tripName">Trip <span class="sort-icon">↕</span></th>
             <th data-sort="tripType">Type <span class="sort-icon">↕</span></th>
@@ -578,7 +578,7 @@ function buildTable(flights){
     if(sortCol==='priceEur') return ((a.priceEur||0)-(b.priceEur||0))*sortDir;
     let va=a[sortCol]||'', vb=b[sortCol]||'';
     if(sortCol==='date'){va=va||'0000';vb=vb||'0000';}
-    return va<vb?sortDir:va>vb?-sortDir:0;
+    return (va<vb?-1:va>vb?1:0)*sortDir;
   });
 
   const tbody=document.getElementById('flight-tbody');
