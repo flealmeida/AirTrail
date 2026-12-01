@@ -105,6 +105,7 @@
   }
 </style>
 <link rel="stylesheet" href="manager.css">
+<link rel="stylesheet" href="ocean.css">
 </head>
 <body>
 
@@ -114,6 +115,7 @@
 </header>
 <p id="sync-status" class="sync-status" role="status">A carregar dados partilhados…</p>
 <section id="dashboard-panel" aria-label="Dashboard">
+<div class="dashboard-intro"><h1>O teu mundo, voo a voo.</h1><p>Cada rota, uma história para recordar.</p></div>
 
 <div class="stats-bar">
   <div class="stat"><div class="val" id="s-total">—</div><div class="lbl">Total Flights</div></div>
@@ -506,23 +508,23 @@ function drawMap(flights){
 let charts = {};
 const CHART_DEFAULTS = {
   responsive:true,maintainAspectRatio:false,
-  plugins:{legend:{display:false},tooltip:{backgroundColor:'#161b22',borderColor:'#30363d',borderWidth:1,titleColor:'#e6edf3',bodyColor:'#8b949e'}},
-  scales:{x:{grid:{color:'#21262d'},ticks:{color:'#8b949e'}},y:{grid:{color:'#21262d'},ticks:{color:'#8b949e'}}}
+  plugins:{legend:{display:false},tooltip:{backgroundColor:'#092d4c',borderColor:'#6d9fbd',borderWidth:1,titleColor:'#e6edf3',bodyColor:'#c5deef'}},
+  scales:{x:{grid:{color:'#ffffff18'},ticks:{color:'#c5deef'}},y:{grid:{color:'#ffffff18'},ticks:{color:'#c5deef'}}}
 };
 
 function buildCharts(flights){
   // Year chart
   const years = [...new Set(FLIGHTS.map(f=>f.year))].sort();
   const yearCounts = years.map(y=>flights.filter(f=>f.year===y).length);
-  makeBar('yearChart',years,yearCounts,'#58a6ff');
+  makeBar('yearChart',years,yearCounts,'#b4e4ff');
 
   // Distance per year chart
   const yearDist = years.map(y=>flights.filter(f=>f.year===y).reduce((s,f)=>s+(f.distance||0),0));
-  makeBar('distChart',years,yearDist,'#bc8cff');
+  makeBar('distChart',years,yearDist,'#8fccec');
 
   // Spend per year chart
   const yearSpend = years.map(y=>Math.round(flights.filter(f=>f.year===y).reduce((s,f)=>s+(f.priceEur||0),0)*100)/100);
-  makeBar('spendChart',years,yearSpend,'#3fb950');
+  makeBar('spendChart',years,yearSpend,'#8ae4d7');
 
   // Destinations chart
   const destCount={};
@@ -556,18 +558,18 @@ function makeHBar(id,labels,data){
   charts[id]=new Chart(ctx,{type:'bar',
     data:{labels,datasets:[{data,backgroundColor:'#f0883e99',borderColor:'#f0883e',borderWidth:1,borderRadius:4}]},
     options:{...CHART_DEFAULTS,indexAxis:'y',plugins:{...CHART_DEFAULTS.plugins},
-      scales:{x:{grid:{color:'#21262d'},ticks:{color:'#8b949e'}},y:{grid:{color:'#21262d'},ticks:{color:'#8b949e',font:{size:11}}}}}});
+      scales:{x:{grid:{color:'#ffffff18'},ticks:{color:'#c5deef'}},y:{grid:{color:'#ffffff18'},ticks:{color:'#c5deef',font:{size:11}}}}}});
 }
 
 function makeDoughnut(id,labels,data){
   const ctx=document.getElementById(id).getContext('2d');
   if(charts[id]) charts[id].destroy();
-  const colors=labels.map(l=>TYPE_COLOR[l]||'#8b949e');
+  const colors=labels.map(l=>TYPE_COLOR[l]||'#c5deef');
   charts[id]=new Chart(ctx,{type:'doughnut',
     data:{labels,datasets:[{data,backgroundColor:colors.map(c=>c+'cc'),borderColor:colors,borderWidth:2}]},
     options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
-      plugins:{legend:{display:true,position:'right',labels:{color:'#8b949e',font:{size:11},boxWidth:12,padding:10}},
-        tooltip:{backgroundColor:'#161b22',borderColor:'#30363d',borderWidth:1,titleColor:'#e6edf3',bodyColor:'#8b949e'}}}});
+      plugins:{legend:{display:true,position:'right',labels:{color:'#c5deef',font:{size:11},boxWidth:12,padding:10}},
+        tooltip:{backgroundColor:'#092d4c',borderColor:'#6d9fbd',borderWidth:1,titleColor:'#e6edf3',bodyColor:'#c5deef'}}}});
 }
 
 // ── Table ────────────────────────────────────────────────────────
