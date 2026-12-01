@@ -16,7 +16,13 @@ header{padding:22px 40px 10px;border:0}
 .stat .lbl{font-size:12px;line-height:1.4;margin-top:8px;color:#c7e1f3}
 .filters{padding:0 40px 18px;background:none;border:0;gap:20px}
 .filters label{font-size:11px;color:#c2dcec;letter-spacing:0;padding:0;text-transform:capitalize}
-.filter-row{flex-basis:100%;gap:12px}
+.filter-row{display:block;flex-basis:100%;min-width:0}
+.filter-row summary{display:flex;align-items:center;gap:10px;min-height:44px;width:fit-content;padding:6px 4px;list-style:none;cursor:pointer;color:#d7eaff;font-size:13px;font-weight:600}
+.filter-row summary::-webkit-details-marker{display:none}
+.filter-row summary::after{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.filter-row[open] summary::after{transform:rotate(45deg)}
+.filter-row summary:focus-visible{outline:3px solid #b6eaff;outline-offset:3px;border-radius:6px}
+.filter-row .filter-group{padding:8px 0 4px}
 .filter-sep{display:none}
 .chip{min-height:36px;padding:7px 14px;background:#a5d5f20b;border-color:#bbdefb33;color:#d7eaff;font-size:12px}
 .chip.active,.chip.active.holiday,.chip.active.visit-home,.chip.active.social,.chip.active.business,.chip.active.relocation{background:linear-gradient(145deg,#def3ff,#a6d9fc);color:#082e50;border-color:#e4f6ff;box-shadow:0 3px 12px #021d3320}
