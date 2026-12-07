@@ -113,17 +113,17 @@
   }
 </style>
 <link rel="stylesheet" href="manager.css">
-<link rel="stylesheet" href="ocean.css">
-</head>
+<link rel="stylesheet" href="cockpit.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet"></head>
 <body>
 
 <header>
-  <button type="button" id="dashboard-home" class="logo" aria-label="AirTrail — voltar ao dashboard"><img src="./logo.svg" width="48" height="48" alt=""><span class="brand-name">AirTrail</span></button>
-  <div class="header-account"><div style="color:var(--muted);font-size:12px" id="header-range"></div><button type="button" id="account-button" aria-label="Entrar na minha conta" aria-controls="manage-panel" aria-expanded="false" title="Minha conta">F</button></div>
+  <button type="button" id="dashboard-home" class="logo" aria-label="AirTrail — back to dashboard"><img src="./logo.svg" width="48" height="48" alt=""><span class="brand-name">AirTrail</span></button>
+  <div class="header-account"><div style="color:var(--muted);font-size:12px" id="header-range"></div><button type="button" id="account-button" aria-label="Sign in to my account" aria-controls="manage-panel" aria-expanded="false" title="My account">F</button></div>
 </header>
-<p id="sync-status" class="sync-status" role="status">A carregar dados partilhados…</p>
+<p id="sync-status" class="sync-status" role="status">Loading shared data…</p>
 <section id="dashboard-panel" aria-label="Dashboard">
-<div class="dashboard-intro"><h1>O teu mundo, voo a voo.</h1><p>Cada rota, uma história para recordar.</p></div>
+<div class="dashboard-intro"><h1>Your world, flight by flight.</h1><p>Every route, a story to remember.</p></div>
 
 <div class="stats-bar">
   <div class="stat"><div class="val" id="s-total">—</div><div class="lbl">Total Flights</div></div>
@@ -150,7 +150,7 @@
   <div class="map-container">
     <div class="section-title">Routes Map</div>
     <div id="map"></div>
-    <p id="local-map-note" class="sync-status" hidden>Para carregar o mapa localmente, executa start-local.ps1 e abre http://localhost:8767. Abrir index.html diretamente pode ser bloqueado pelo OpenStreetMap.</p>
+    <p id="local-map-note" class="sync-status" hidden>To load the map locally, run start-local.ps1 and open http://localhost:8767. Opening index.html directly may be blocked by OpenStreetMap.</p>
   </div>
 
   <div class="charts-grid">
@@ -201,48 +201,48 @@
 </div>
 
 </section>
-<section id="manage-panel" class="manage" lang="pt" aria-label="Minha conta" hidden>
-<div class="manage-heading"><div><h1>Gerir voos</h1><p>O teu histórico, sempre atualizado.</p></div>
-<div class="account-actions"><button id="reload-flights" type="button" hidden>Atualizar</button><button id="export-flights" type="button" hidden>Exportar</button><button id="logout" type="button" hidden>Sair</button></div></div>
+<section id="manage-panel" class="manage" lang="en" aria-label="My account" hidden>
+<div class="manage-heading"><div><h1>Manage flights</h1><p>Your flight history, always up to date.</p></div>
+<div class="account-actions"><button id="reload-flights" type="button" hidden>Refresh</button><button id="export-flights" type="button" hidden>Export</button><button id="logout" type="button" hidden>Sign out</button></div></div>
 <p id="manage-message" role="status" tabindex="-1"></p>
 <form id="login-form" method="post" aria-labelledby="login-title">
-<h2 id="login-title">Entrar</h2>
-<label for="login-email">Email</label><input id="login-email" name="email" type="email" autocomplete="username" required>
-<label for="login-password">Palavra-passe</label><input id="login-password" name="password" type="password" autocomplete="current-password" required>
-<button type="submit">Entrar</button>
+<h2 id="login-title">Sign in to your account</h2>
+<label for="login-email">Email</label><div class="login-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input id="login-email" name="email" type="email" autocomplete="username" required placeholder="Your email"></div>
+<label for="login-password">Password</label><div class="login-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="Your password"><button id="password-toggle" type="button" aria-controls="login-password" aria-pressed="false">Show</button></div>
+<button type="submit">Sign in</button>
 </form>
-<button id="retry-connection" type="button">Tentar ligação novamente</button>
+<button id="retry-connection" type="button">Retry connection</button>
 <div id="owner-controls" hidden>
-<div class="flight-modes" aria-label="Escolher ação"><button id="mode-new" type="button" aria-pressed="false">Novo voo</button><button id="mode-edit" type="button" aria-pressed="false">Editar voo</button></div>
+<div class="flight-modes" aria-label="Choose an action"><button id="mode-new" type="button" aria-pressed="false">New flight</button><button id="mode-edit" type="button" aria-pressed="false">Edit flight</button></div>
 <div id="edit-picker" class="edit-picker" hidden>
-<div><label for="edit-year">Ano</label><select id="edit-year"><option value="">Escolhe o ano</option></select></div>
-<div id="flight-picker" hidden><label for="edit-flight">Voo</label><select id="edit-flight"><option value="">Escolhe o voo</option></select></div>
+<div><label for="edit-year">Year</label><select id="edit-year"><option value="">Choose a year</option></select></div>
+<div id="flight-picker" hidden><label for="edit-flight">Flight</label><select id="edit-flight"><option value="">Choose a flight</option></select></div>
 </div>
 <form id="flight-form" method="post" aria-labelledby="flight-title" hidden>
-<h2 id="flight-title">Novo voo</h2>
-<p>Campos com * são obrigatórios. Os valores guardados ficam visíveis no dashboard público.</p>
-<label for="flight-date">Data da partida *</label><input id="flight-date" name="date" type="date" required>
-<label for="flight-origin">Origem — Cidade (IATA) *</label><input id="flight-origin" name="origin" list="airports" placeholder="Porto (OPO)" maxlength="110" required>
-<label for="flight-destination">Destino — Cidade (IATA) *</label><input id="flight-destination" name="destination" list="airports" placeholder="Warsaw (WAW)" maxlength="110" required>
+<h2 id="flight-title">New flight</h2>
+<p>Fields marked * are required. Saved values are visible on the public dashboard.</p>
+<label for="flight-date">Departure date *</label><input id="flight-date" name="date" type="date" required>
+<label for="flight-origin">Origin — City (IATA) *</label><input id="flight-origin" name="origin" list="airports" placeholder="Porto (OPO)" maxlength="110" required>
+<label for="flight-destination">Destination — City (IATA) *</label><input id="flight-destination" name="destination" list="airports" placeholder="Warsaw (WAW)" maxlength="110" required>
 <datalist id="airports"></datalist>
-<p><small>Cidades novas sem coordenadas conhecidas aparecem na lista e nas estatísticas, mas podem não aparecer no mapa.</small></p>
-<label for="flight-trip">Nome da viagem</label><input id="flight-trip" name="trip" maxlength="200">
-<label for="flight-distance">Distância (km)</label><input id="flight-distance" name="distance" type="number" min="0" max="50000" step="any">
-<label for="flight-duration">Duração (se não preencheres os horários)</label><input id="flight-duration" name="duration" placeholder="3h 45m">
-<fieldset><legend>Horários locais (opcionais)</legend>
-<p>Preenche partida, chegada e os dois fusos para calcular a duração. Usa o fuso em vigor na data do voo.</p>
-<label for="flight-departure">Partida local</label><input id="flight-departure" name="departure" type="datetime-local">
-<label for="flight-departureOffset">Fuso UTC da partida</label><input id="flight-departureOffset" name="departureOffset" placeholder="+00:00">
-<label for="flight-arrival">Chegada local (incluindo a data)</label><input id="flight-arrival" name="arrival" type="datetime-local">
-<label for="flight-arrivalOffset">Fuso UTC da chegada</label><input id="flight-arrivalOffset" name="arrivalOffset" placeholder="+01:00">
+<p><small>New cities without known coordinates appear in the list and statistics, but may not appear on the map.</small></p>
+<label for="flight-trip">Trip name</label><input id="flight-trip" name="trip" maxlength="200">
+<label for="flight-distance">Distance (km)</label><input id="flight-distance" name="distance" type="number" min="0" max="50000" step="any">
+<label for="flight-duration">Duration (if flight times are not entered)</label><input id="flight-duration" name="duration" placeholder="3h 45m">
+<fieldset><legend>Local times (optional)</legend>
+<p>Enter departure, arrival and both UTC offsets to calculate the duration. Use the offsets in effect on the flight date.</p>
+<label for="flight-departure">Local departure</label><input id="flight-departure" name="departure" type="datetime-local">
+<label for="flight-departureOffset">Departure UTC offset</label><input id="flight-departureOffset" name="departureOffset" placeholder="+00:00">
+<label for="flight-arrival">Local arrival (including date)</label><input id="flight-arrival" name="arrival" type="datetime-local">
+<label for="flight-arrivalOffset">Arrival UTC offset</label><input id="flight-arrivalOffset" name="arrivalOffset" placeholder="+01:00">
 </fieldset>
-<fieldset><legend>Custo pessoal</legend>
-<p>Deixa o preço vazio se for desconhecido. Usa 0 para custo pessoal zero.</p>
-<label for="flight-price">Preço pago por ti neste voo</label><input id="flight-price" name="price" type="number" min="0" max="1000000" step="0.01">
-<label for="flight-currency">Moeda</label><select id="flight-currency" name="currency"><option>EUR</option><option>PLN</option><option>USD</option><option>GBP</option><option>HKD</option><option>SGD</option><option>THB</option><option>HUF</option><option>CNY</option><option>KRW</option></select>
-<label for="flight-priceEur">Equivalente em EUR (obrigatório para outras moedas)</label><input id="flight-priceEur" name="priceEur" type="number" min="0" max="1000000" step="0.01">
+<fieldset><legend>Personal cost</legend>
+<p>Leave the price blank if unknown. Use 0 for zero personal cost.</p>
+<label for="flight-price">Your cost for this flight</label><input id="flight-price" name="price" type="number" min="0" max="1000000" step="0.01">
+<label for="flight-currency">Currency</label><select id="flight-currency" name="currency"><option>EUR</option><option>PLN</option><option>USD</option><option>GBP</option><option>HKD</option><option>SGD</option><option>THB</option><option>HUF</option><option>CNY</option><option>KRW</option></select>
+<label for="flight-priceEur">EUR equivalent (required for other currencies)</label><input id="flight-priceEur" name="priceEur" type="number" min="0" max="1000000" step="0.01">
 </fieldset>
-<button type="submit" id="save-flight">Guardar voo</button><button type="button" id="new-flight">Limpar / novo voo</button>
+<button type="submit" id="save-flight">Save flight</button><button type="button" id="new-flight">Clear / new flight</button>
 </form>
 </div></section>
 <script>
@@ -391,7 +391,7 @@ function updateStats(){
 
   const years = new Set(all.map(f=>f.year));
   const minY = Math.min(...[...years]), maxY = Math.max(...[...years]);
-  document.getElementById('header-range').textContent = all.length ? `${minY} – ${maxY}` : 'Sem voos';
+  document.getElementById('header-range').textContent = all.length ? `${minY} – ${maxY}` : 'No flights';
 }
 
 // ── Filters UI ────────────────────────────────────────────────────
@@ -658,6 +658,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="flight-model.js"></script>
-<script src="manager.js"></script>
+<script src="cockpit.js"></script>
+<script src="manager.js?v=20261207-en"></script>
 </body>
 </html>
