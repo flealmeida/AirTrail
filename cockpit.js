@@ -22,7 +22,7 @@ distance.insertAdjacentHTML('beforeend','<small id="earth-laps"></small><div cla
 for(const [id,sub] of [['s-total','flights-average'],['s-airtime','air-days'],['s-spent','price-average']]) $(id).insertAdjacentHTML('afterend',`<small id="${sub}"></small>`);
 const grid=main.querySelector('.charts-grid');
 for(const id of ['yearChart','distChart','destChart','typeChart']){if(charts[id]){charts[id].destroy();delete charts[id];}$(id).closest('.chart-card').remove();}
-grid.insertAdjacentHTML('afterbegin',`<section class="chart-card annual-card"><div class="chart-heading"><h2>Annual Activity</h2><div class="chart-switch"><button type="button" id="annual-flights" aria-pressed="true">Flights</button><button type="button" id="annual-distance" aria-pressed="false">Distance (km)</button></div></div><div id="annual-bars" aria-label="Annual activity"></div><p id="annual-detail" role="status"></p></section><section class="chart-card"><h2>Top Destinations</h2><div id="destination-rows"></div><button type="button" id="more-destinations"></button></section><section class="chart-card"><h2>Trip Types</h2><div id="trip-segments"></div><div id="trip-legend"></div></section>`);
+grid.insertAdjacentHTML('afterbegin',`<section class="chart-card annual-card"><div class="chart-heading"><h2>Annual Activity</h2><div class="chart-switch"><button type="button" id="annual-flights" aria-pressed="true">Flights</button><button type="button" id="annual-distance" aria-pressed="false">Distance (km)</button><button type="button" id="annual-spend" aria-pressed="false" hidden>Spend (€)</button></div></div><div id="annual-bars" aria-label="Annual activity"></div><p id="annual-detail" role="status"></p></section><section class="chart-card"><h2>Top Destinations</h2><div id="destination-rows"></div><button type="button" id="more-destinations"></button></section><section class="chart-card"><h2>Trip Types</h2><div id="trip-segments"></div><div id="trip-legend"></div></section>`);
 const num=n=>Number(n).toLocaleString(window.airtrailLocale||'en-GB',{maximumFractionDigits:1});
 buildFilters=function(){
  const current=[...activeYears][0];year.replaceChildren(new Option('year',''));
@@ -48,22 +48,35 @@ function renderDestinations(f){
  const more=$('more-destinations');more.hidden=destLimit>=rows.length;more.textContent=`Show more (${Math.max(0,rows.length-destLimit)})`;more.onclick=()=>{destLimit+=10;renderDestinations(filtered());};
 }
 function renderAnnual(f){
- const isFlights=mode==='flights';document.querySelector('.annual-card').classList.toggle('distance-mode',!isFlights);
- $('annual-flights').setAttribute('aria-pressed',String(isFlights));$('annual-distance').setAttribute('aria-pressed',String(!isFlights));
- const years=[...new Set(FLIGHTS.map(x=>x.year))].sort((a,b)=>a-b),values=years.map(y=>f.filter(x=>x.year===y).reduce((sum,x)=>sum+(isFlights?1:x.distance||0),0)),max=Math.max(1,...values);
- $('annual-bars').innerHTML=years.map((y,i)=>{const v=values[i],text=isFlights?num(v):num(v/1000)+'k';return `<button type="button" class="annual-column" data-year="${y}" aria-label="${y}: ${num(v)} ${isFlights?'flights':'kilometres'}"><span class="bar-space"><span class="annual-bar ${v===max?'record':''}" style="height:${Math.max(1,v/max*100)}%"><span class="bar-value">${text}</span></span></span><span class="bar-year">’${String(y).slice(2)}</span></button>`;}).join('');
- $('annual-bars').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{$('annual-detail').textContent=`${years[i]} · ${num(values[i])} ${isFlights?'flights':'km'}`;});$('annual-detail').textContent='';
+ const canSpend=!$('spend-section').hidden;
+ if(mode==='spend'&&!canSpend)mode='flights';
+ $('annual-spend').hidden=!canSpend;
+ const isFlights=mode==='flights',isSpend=mode==='spend',card=document.querySelector('.annual-card');
+ card.classList.toggle('distance-mode',mode==='distance');card.classList.toggle('spend-mode',isSpend);
+ for(const name of ['flights','distance','spend'])$('annual-'+name).setAttribute('aria-pressed',String(mode===name));
+ const years=[...new Set(FLIGHTS.map(x=>x.year))].sort((a,b)=>a-b);
+ const groups=years.map(y=>f.filter(x=>x.year===y));
+ const values=groups.map(rows=>rows.reduce((sum,x)=>sum+(isFlights?1:isSpend?(x.priceEur??0):(x.distance||0)),0)),max=Math.max(1,...values);
+ const money=v=>'€'+v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const known=i=>groups[i].filter(x=>x.priceEur!=null).length;
+ const detail=i=>isSpend?(known(i)?money(values[i]):'No prices')+` · ${known(i)}/${groups[i].length} flights with prices`:num(values[i])+' '+(isFlights?'flights':'km');
+ $('annual-bars').innerHTML=years.map((y,i)=>{const v=values[i],text=isSpend?(known(i)?'€'+(v>=1000?num(v/1000)+'k':num(v)):'—'):isFlights?num(v):num(v/1000)+'k';return `<button type="button" class="annual-column" data-year="${y}" aria-label="${y}: ${detail(i)}"><span class="bar-space"><span class="annual-bar ${v===max?'record':''}" style="height:${Math.max(1,v/max*100)}%"><span class="bar-value">${text}</span></span></span><span class="bar-year">’${String(y).slice(2)}</span></button>`;}).join('');
+ $('annual-bars').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{$('annual-detail').textContent=`${years[i]} · ${detail(i)}`;});$('annual-detail').textContent='';
 }
+
 buildCharts=function(f){
  renderAnnual(f);renderDestinations(f);
  const total=f.length,entries=Object.keys(labels).map(t=>[t,f.filter(x=>x.tripType===t).length]).filter(x=>x[1]);
  $('trip-segments').innerHTML=entries.map(([t,n])=>`<button type="button" data-type="${esc(t)}" aria-label="${labels[t]}: ${n} flights" style="flex:${n};background:${TYPE_COLOR[t]}"></button>`).join('');
  $('trip-legend').innerHTML=entries.map(([t,n])=>`<button type="button" data-type="${esc(t)}"><i style="background:${TYPE_COLOR[t]}"></i>${labels[t]}<span>${n} · ${num(n/total*100)}%</span></button>`).join('');
  document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{const t=b.dataset.type;const selected=activeTypes.has(t);activeTypes.clear();if(!selected)activeTypes.add(t);buildFilters();refresh();});
- const years=[...new Set(FLIGHTS.map(x=>x.year))].sort((a,b)=>a-b);makeBar('spendChart',years,years.map(y=>f.filter(x=>x.year===y).reduce((s,x)=>s+(x.priceEur||0),0)),'#38bdf8');
+
 };
+if(charts.spendChart){charts.spendChart.destroy();delete charts.spendChart;}
+new MutationObserver(()=>renderAnnual(filtered())).observe($('spend-section'),{attributes:true,attributeFilter:['hidden']});
 const originalRefresh=refresh;refresh=function(){const key=JSON.stringify([[...activeYears],[...activeTypes]]);if(key!==lastFilter){destLimit=5;lastFilter=key;}updateStats();originalRefresh();};
 $('annual-flights').onclick=()=>{mode='flights';renderAnnual(filtered());};$('annual-distance').onclick=()=>{mode='distance';renderAnnual(filtered());};
+$('annual-spend').onclick=()=>{if(!$('spend-section').hidden){mode='spend';renderAnnual(filtered());}};
 // Reflect the existing authenticated view without changing its authorization logic.
 const syncView=()=>document.body.classList.toggle('login-view',!$('manage-panel').hidden&&!$('login-form').hidden);
 new MutationObserver(syncView).observe($('manage-panel'),{attributes:true,subtree:true,attributeFilter:['hidden']});
