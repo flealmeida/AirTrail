@@ -1,9 +1,9 @@
 // Only cache the offline notice. Flight data, auth, map tiles and CDN assets
 // always use the network; other GitHub Pages apps are outside this scope.
-const CACHE = 'airtrail-offline-v1';
+const CACHE = 'airtrail-offline-v2';
 const OFFLINE = new URL('./offline.html', self.registration.scope).href;
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.add(OFFLINE)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([OFFLINE, new URL('./logo.svg', self.registration.scope).href])));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(self.clients.claim());

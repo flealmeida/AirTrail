@@ -1,1 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0d1117"/><path fill="#58a6ff" d="m57 29-20-9V8c0-4-2-6-5-6s-5 2-5 6v12L7 29v7l20-5v15l-7 5v5l12-3 12 3v-5l-7-5V31l20 5z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <title>AirTrail</title>
+  <desc>A branco com uma trajetória e um avião sobre um fundo azul turquesa.</desc>
+  <defs>
+    <linearGradient id="sky" x1="256" y1="16" x2="256" y2="496" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#08D9DF"/>
+      <stop offset=".48" stop-color="#0EB9E0"/>
+      <stop offset="1" stop-color="#1680DF"/>
+    </linearGradient>
+    <linearGradient id="letter" x1="252" y1="110" x2="252" y2="402" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6F1FB"/>
+    </linearGradient>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#056495" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="105" fill="url(#sky)"/>
+  <rect x="17" y="17" width="478" height="478" rx="104" stroke="#FFFFFF" stroke-opacity=".16" stroke-width="2"/>
+  <g filter="url(#lift)">
+    <!-- The two legs are interrupted where the sweeping flight path crosses. -->
+    <path d="M94 398 218 115H280L325 218 275 254 248 191 159 398Z" fill="url(#letter)"/>
+    <path d="M294 291 342 260 400 398H331Z" fill="url(#letter)"/>
+    <!-- Wide outer sweep with a tapered return, drawn as a closed vector. -->
+    <path d="M144 248C92 290 80 325 112 326 171 329 283 270 382 190 304 273 179 354 101 356 44 358 63 308 144 248Z" fill="url(#letter)"/>
+    <!-- Small climbing aircraft, oriented towards the top-right. -->
+    <path d="M376 181C393 164 415 149 424 156 433 164 416 185 398 200L398 234 388 243 380 213 360 228 357 244 350 249 347 229 329 224 335 217 350 218 368 199 338 185 349 176Z" fill="#FFFFFF"/>
+  </g>
+</svg>

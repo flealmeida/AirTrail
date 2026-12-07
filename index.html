@@ -10,9 +10,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AirTrail">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png?v=2">
 <script src="./pwa.js" defer></script>
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/svg+xml" href="./logo.svg">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -118,7 +118,7 @@
 <body>
 
 <header>
-  <button type="button" id="dashboard-home" class="logo" aria-label="AirTrail — voltar ao dashboard">✈ Air<span>Trail</span></button>
+  <button type="button" id="dashboard-home" class="logo" aria-label="AirTrail — voltar ao dashboard"><img src="./logo.svg" width="48" height="48" alt=""><span class="brand-name">AirTrail</span></button>
   <div class="header-account"><div style="color:var(--muted);font-size:12px" id="header-range"></div><button type="button" id="account-button" aria-label="Entrar na minha conta" aria-controls="manage-panel" aria-expanded="false" title="Minha conta">F</button></div>
 </header>
 <p id="sync-status" class="sync-status" role="status">A carregar dados partilhados…</p>
