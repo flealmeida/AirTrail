@@ -37,4 +37,4 @@ body.login-view .manage{max-width:420px;padding:36px 32px;border:1px solid #d5e9
 
 /* Spending shares the annual chart; the original section retains the auth visibility signal. */
 #spend-section{display:none!important}
-.annual-card.spend-mode{background:linear-gradient(#04111e66,#04111e80),url('./assets/annual-spend.png') center 72%/cover no-repeat;backdrop-filter:none}
+.annual-card.spend-mode{background:linear-gradient(#04111e66,#04111e80),url('./assets/annual-spend-passport.png') center 72%/cover no-repeat;backdrop-filter:none}
