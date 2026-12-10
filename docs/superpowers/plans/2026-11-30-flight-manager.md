@@ -1,3 +1,5 @@
+> Historical plan, superseded by supabase/README.md: full flight records must be owner-only; public reads use aggregates.
+
 # Flight manager implementation plan
 
 Goal: Public AirTrail dashboard with authenticated, owner-only flight creation and editing across devices.

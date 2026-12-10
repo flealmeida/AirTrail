@@ -3,7 +3,7 @@
   'use strict';
   const OWNER='f6b50ef8-ae81-4d9d-a9a3-516dedb4256f';
   const $=id=>document.getElementById(id);
-  let rows=[],editing=null,ready=false,user=null,loading=false;
+  let rows=[],editing=null,ready=false,user=null,loadVersion=0;
   const form=$('flight-form'),login=$('login-form');
   const message=text=>{$('manage-message').textContent=text;};
   function tab(manage){
@@ -17,18 +17,27 @@
   // Fail closed if the authentication library is unavailable.
   login.onsubmit=e=>{e.preventDefault();message('Connection unavailable. Refresh the page to try again.');};
   form.onsubmit=e=>e.preventDefault();
-  if(!window.supabase){$('sync-status').textContent='Offline: showing the published copy. Editing is unavailable.';return;}
-  const db=window.supabase.createClient('https://bcilhozpzuyrvuahdilr.supabase.co','sb_publishable_ftwY710kkhCPvMPBhZ0tpQ_eNGBKdxs');
+  if(!window.supabase){$('sync-status').textContent='Connection unavailable. No flight data has been loaded.';return;}
+  // Retire the previously persisted session. New sessions and private data stay in memory.
+  try { localStorage.removeItem('sb-bcilhozpzuyrvuahdilr-auth-token'); } catch (_) {}
+  const db=window.supabase.createClient('https://bcilhozpzuyrvuahdilr.supabase.co','sb_publishable_ftwY710kkhCPvMPBhZ0tpQ_eNGBKdxs',{
+    auth:{persistSession:false},global:{fetch:(url,options)=>fetch(url,{...options,cache:'no-store'})}
+  });
   function access(){
-    const signedIn=!!user;
+    const signedIn=user?.id===OWNER;
     $('spend-section').hidden=!signedIn;
     $('flight-log-section').hidden=!signedIn;
+    $('s-spent').closest('.stat').hidden=!signedIn;
     if(signedIn) requestAnimationFrame(()=>Object.values(charts).forEach(c=>c.resize()));
     for(const id of ['reload-flights','export-flights']) $(id).hidden=!(user?.id===OWNER&&ready);
     $('account-button').setAttribute('aria-label',user?'My account — edit flights':'Sign in to my account');
     $('retry-connection').hidden=ready;
     login.hidden=!!user;$('logout').hidden=!user;$('owner-controls').hidden=!(user?.id===OWNER&&ready);
     if(user&&user.id!==OWNER) message('This account does not have permission to edit.');
+  }
+  function clearPrivateData(){
+    ++loadVersion;rows=[];editing=null;ready=false;RAW=[];PUBLIC_SUMMARY=null;FLIGHTS=[];
+    form.reset();renderChoices();access();updateStats();buildFilters();refresh();
   }
   function newFlight(){editing=null;form.reset();$('edit-flight').value='';$('flight-title').textContent='New flight';}
   function mode(value){
@@ -53,24 +62,32 @@
     [...new Set(rows.flatMap(r=>r.data.route.split(' -> ')))].sort().forEach(value=>$('airports').appendChild(new Option(value,value)));
   }
   async function load(){
-    if(loading) return false;loading=true;
+    const version=++loadVersion,owner=user?.id===OWNER;
     try{
       const all=[];
-      for(let offset=0;;offset+=1000){
-        const {data,error}=await db.from('airtrail_flights').select('id,data,updated_at').order('id').range(offset,offset+999);
-        if(error) throw error;all.push(...data);if(data.length<1000)break;
+      let summary=null;
+      if(owner){
+        for(let offset=0;;offset+=1000){
+          const {data,error}=await db.from('airtrail_flights').select('id,data,updated_at').order('id').range(offset,offset+999);
+          if(error) throw error;all.push(...data);if(data.length<1000)break;
+        }
+      }else{
+        const {data,error}=await db.from('airtrail_summary').select('data').eq('id',1).single();
+        if(error)throw error;summary=data.data;
       }
+      // Discard requests begun under a different session or superseded by a refresh.
+      if(version!==loadVersion)return false;
       rows=all.sort((a,b)=>b.data.date.localeCompare(a.data.date));ready=true;
-      RAW=rows.map(r=>r.data);FLIGHTS=processFlights();
+      PUBLIC_SUMMARY=summary;RAW=owner?rows.map(r=>r.data):summary.groups;FLIGHTS=processFlights();
       activeYears=new Set([...activeYears].filter(y=>FLIGHTS.some(f=>f.year===y)));
       updateStats();buildFilters();refresh();renderChoices();access();
-      $('sync-status').textContent=`Shared data updated · ${rows.length} flights`;return true;
+      $('sync-status').textContent='Data updated';return true;
     }catch(error){
-      ready=false;access();$('sync-status').textContent='Unable to refresh shared data. Showing the last available version; editing is unavailable.';
-      message(error.code==='PGRST205'
-        ? 'You can sign in, but the flights table has not been created yet. Run supabase/setup.sql in the Supabase SQL Editor, then click Retry connection to access the flight editor.'
-        : 'Unable to load flights. Check your connection and try again.');return false;
-    }finally{loading=false;}
+      if(version!==loadVersion)return false;
+      clearPrivateData();$('sync-status').textContent='Unable to load data.';
+      $('map-caption').textContent='Unable to load data. Please check your connection and retry.';
+      message('Unable to load flights. Check your connection and try again.');return false;
+    }
   }
   login.onsubmit=async e=>{
     e.preventDefault();const button=login.querySelector('button[type=submit]');button.disabled=true;
@@ -82,9 +99,14 @@
   };
   $('logout').onclick=async()=>{
     const {error}=await db.auth.signOut();if(error){message('Unable to sign out. Please try again.');return;}
-    user=null;mode(null);access();message('Signed out.');
+    user=null;clearPrivateData();mode(null);message('Signed out.');await load();
   };
-  db.auth.onAuthStateChange((_event,session)=>{user=session?.user??null;access();if(!user)mode(null);});
+  db.auth.onAuthStateChange((_event,session)=>{
+    const next=session?.user??null,changed=next?.id!==user?.id;user=next;
+    if(changed)clearPrivateData();access();if(!user)mode(null);
+    // Supabase auth callbacks must not await another Supabase request.
+    setTimeout(()=>load(),0);
+  });
   $('reload-flights').onclick=()=>load();$('new-flight').onclick=()=>mode('new');
   $('mode-new').onclick=()=>mode('new');$('mode-edit').onclick=()=>mode('edit');
   $('edit-year').onchange=()=>{newFlight();form.hidden=true;renderFlightChoices();};

@@ -32,17 +32,18 @@ buildFilters=function(){
 };
 year.onchange=()=>{activeYears.clear();if(year.value)activeYears.add(Number(year.value));refresh();};
 updateStats=function(){
- const f=filtered(),dist=f.reduce((s,x)=>s+(x.distance||0),0),mins=f.reduce((s,x)=>s+parseMins(x.duration),0),priced=f.filter(x=>x.priceEur!=null),spent=priced.reduce((s,x)=>s+x.priceEur,0);
+ const f=filtered(),dist=f.reduce((s,x)=>s+(x.distance||0),0),mins=f.reduce((s,x)=>s+(x.minutes??parseMins(x.duration)),0),priced=f.filter(x=>x.priceEur!=null),spent=priced.reduce((s,x)=>s+x.priceEur,0);
+ const count=f.reduce((s,x)=>s+(x.count??1),0);
  const years=FLIGHTS.map(x=>Number(x.year)).filter(Number.isFinite),span=activeYears.size|| (years.length?Math.max(...years)-Math.min(...years)+1:1);
- $('s-total').textContent=f.length;$('s-distance').textContent=num(Math.round(dist))+' km';$('s-airtime').textContent=fmtMins(mins);$('s-longest').textContent=f.length?fmtMins(Math.max(...f.map(x=>parseMins(x.duration)))):'—';
- $('s-countries').textContent=new Set(f.flatMap(x=>parseRoute(x.route)).filter(Boolean).map(normCity)).size;$('s-trips').textContent=new Set(f.map(x=>x.tripLabel).filter(Boolean)).size;
+ $('s-total').textContent=count;$('s-distance').textContent=num(Math.round(dist))+' km';$('s-airtime').textContent=fmtMins(mins);$('s-longest').textContent=f.length?fmtMins(Math.max(...f.map(x=>x.longestMinutes??parseMins(x.duration)))):'—';
+ $('s-countries').textContent=new Set(f.flatMap(x=>parseRoute(x.route)).filter(Boolean).map(normCity)).size;$('s-trips').textContent=PUBLIC_SUMMARY ? (PUBLIC_SUMMARY.trips.find(t=>t.year===([...activeYears][0]??null)&&t.type===([...activeTypes][0]??null))?.count??0) : new Set(f.map(x=>x.tripLabel).filter(Boolean)).size;
  $('s-spent').textContent='€'+num(Math.round(spent));$('s-spent-lbl').textContent='Total spent';$('s-spent').title=`${priced.length}/${f.length} flights with prices`;
- $('flights-average').textContent='~'+num(f.length/span)+' flights/year';$('air-days').textContent='~'+num(mins/1440)+' days in the sky';$('price-average').textContent=priced.length?'€'+num(Math.round(spent/priced.length))+' / flight':'No prices';
+ $('flights-average').textContent='~'+num(count/span)+' flights/year';$('air-days').textContent='~'+num(mins/1440)+' days in the sky';$('price-average').textContent=priced.length?'€'+num(Math.round(spent/priced.length))+' / flight':'No prices';
  $('earth-laps').textContent=num(dist/40075)+'× around the Earth';$('moon-label').textContent=num(dist/384400*100)+'% of the distance to the Moon';$('moon-bar').style.width=Math.min(100,dist/384400*100)+'%';
- caption.textContent=`${f.length} flights recorded${years.length?' · '+Math.min(...years)+'–'+Math.max(...years):''}`;
+ caption.textContent=`${count} flights recorded${years.length?' · '+Math.min(...years)+'–'+Math.max(...years):''}`;
 };
 function renderDestinations(f){
- const counts=new Map();f.forEach(x=>x.route.split('->').forEach(raw=>{const city=extractCity(raw.trim()),key=normCity(city);if(!city)return;const item=counts.get(key)||{city,code:(raw.match(/\(([^)]+)\)/)||[])[1]||'—',count:0,codes:{}};const code=(raw.match(/\(([^)]+)\)/)||[])[1]||'—';item.codes[code]=(item.codes[code]||0)+1;item.code=Object.entries(item.codes).sort((a,b)=>b[1]-a[1])[0][0];item.count++;counts.set(key,item);}));
+ const counts=new Map();f.forEach(x=>x.route.split('->').forEach(raw=>{const city=extractCity(raw.trim()),key=normCity(city);if(!city)return;const item=counts.get(key)||{city,code:(raw.match(/\(([^)]+)\)/)||[])[1]||'—',count:0,codes:{}};const code=(raw.match(/\(([^)]+)\)/)||[])[1]||'—';item.codes[code]=(item.codes[code]||0)+(x.count??1);item.code=Object.entries(item.codes).sort((a,b)=>b[1]-a[1])[0][0];item.count+=(x.count??1);counts.set(key,item);}));
  const rows=[...counts.values()].sort((a,b)=>b.count-a.count||a.city.localeCompare(b.city)),max=rows[0]?.count||1;
  $('destination-rows').innerHTML=rows.slice(0,destLimit).map(x=>`<div class="destination"><span class="iata">${esc(x.code)}</span><div><div class="destination-label"><span>${esc(x.city)}</span><span>${x.count}</span></div><div class="destination-track"><i style="width:${x.count/max*100}%"></i></div></div></div>`).join('')||'<p>No flights match these filters.</p>';
  const more=$('more-destinations');more.hidden=destLimit>=rows.length;more.textContent=`Show more (${Math.max(0,rows.length-destLimit)})`;more.onclick=()=>{destLimit+=10;renderDestinations(filtered());};
@@ -56,7 +57,7 @@ function renderAnnual(f){
  for(const name of ['flights','distance','spend'])$('annual-'+name).setAttribute('aria-pressed',String(mode===name));
  const years=[...new Set(FLIGHTS.map(x=>x.year))].sort((a,b)=>a-b);
  const groups=years.map(y=>f.filter(x=>x.year===y));
- const values=groups.map(rows=>rows.reduce((sum,x)=>sum+(isFlights?1:isSpend?(x.priceEur??0):(x.distance||0)),0)),max=Math.max(1,...values);
+ const values=groups.map(rows=>rows.reduce((sum,x)=>sum+(isFlights?(x.count??1):isSpend?(x.priceEur??0):(x.distance||0)),0)),max=Math.max(1,...values);
  const money=v=>'€'+v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
  const known=i=>groups[i].filter(x=>x.priceEur!=null).length;
  const detail=i=>isSpend?(known(i)?money(values[i]):'No prices')+` · ${known(i)}/${groups[i].length} flights with prices`:num(values[i])+' '+(isFlights?'flights':'km');
@@ -66,7 +67,7 @@ function renderAnnual(f){
 
 buildCharts=function(f){
  renderAnnual(f);renderDestinations(f);
- const total=f.length,entries=Object.keys(labels).map(t=>[t,f.filter(x=>x.tripType===t).length]).filter(x=>x[1]);
+ const total=f.reduce((s,x)=>s+(x.count??1),0),entries=Object.keys(labels).map(t=>[t,f.filter(x=>x.tripType===t).reduce((s,x)=>s+(x.count??1),0)]).filter(x=>x[1]);
  $('trip-segments').innerHTML=entries.map(([t,n])=>`<button type="button" data-type="${esc(t)}" aria-label="${labels[t]}: ${n} flights" style="flex:${n};background:${TYPE_COLOR[t]}"></button>`).join('');
  $('trip-legend').innerHTML=entries.map(([t,n])=>`<button type="button" data-type="${esc(t)}"><i style="background:${TYPE_COLOR[t]}"></i>${labels[t]}<span>${n} · ${num(n/total*100)}%</span></button>`).join('');
  document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{const t=b.dataset.type;const selected=activeTypes.has(t);activeTypes.clear();if(!selected)activeTypes.add(t);buildFilters();refresh();});

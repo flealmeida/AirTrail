@@ -1,0 +1,13 @@
+*.pst
+travel emails.CSV
+
+# Personal flight records and local agent state must never be published.
+*.xlsx
+*.csv
+flights_data.json
+flights_compact.json
+*backup*
+.claude/
+extracted_travel_emails.csv
+TRAVEL_EMAILS_SUMMARY.md
+EMAIL_DATA_PLAN.md

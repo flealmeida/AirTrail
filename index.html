@@ -113,7 +113,7 @@
   }
 </style>
 <link rel="stylesheet" href="manager.css">
-<link rel="stylesheet" href="cockpit.css?v=20261210-clean-charts">
+<link rel="stylesheet" href="cockpit.css?v=20261210-private">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet"></head>
 <body>
 
@@ -247,6 +247,7 @@
 </div></section>
 <script>
 let RAW = [];
+let PUBLIC_SUMMARY = null;
 
 // ── City coordinates ──────────────────────────────────────────────
 const COORDS = {
@@ -321,7 +322,7 @@ function classifyTrip(trip){
 function processFlights(){
   return RAW.map(f=>({
     ...f,
-    tripType: classifyTrip(f.trip) || 'Other',
+    tripType: f.tripType || classifyTrip(f.trip) || 'Other',
     tripLabel: f.trip || ''
   })).sort((a,b)=>{
     if(!a.date&&!b.date) return 0;
@@ -493,8 +494,8 @@ function drawMap(flights){
   flights.forEach(f=>{
     const [a,b]=parseRoute(f.route);
     const ca=a?getCoords(a):null, cb=b?getCoords(b):null;
-    if(ca){ const k=normCity(a); cityCount[k]=(cityCount[k]||0)+1; }
-    if(cb){ const k=normCity(b); cityCount[k]=(cityCount[k]||0)+1; }
+    if(ca){ const k=normCity(a); cityCount[k]=(cityCount[k]||0)+(f.count??1); }
+    if(cb){ const k=normCity(b); cityCount[k]=(cityCount[k]||0)+(f.count??1); }
 
     if(ca&&cb){
       const key=[normCity(a),normCity(b)].sort().join('|');
@@ -502,7 +503,7 @@ function drawMap(flights){
         routes.add(key);
         const color = TYPE_COLOR[f.tripType]||'#8b949e';
         const pts = bezier(ca,cb);
-        const distLabel = f.distance ? `${f.distance.toLocaleString()} km` : '';
+        const distLabel = f.distance ? `${Math.round(f.distance/(f.count??1)).toLocaleString()} km` : '';
         const durLabel  = f.duration || '';
         const tip = `<b>${esc(extractCity(a))} → ${esc(extractCity(b))}</b>${distLabel?`<br>${distLabel}${durLabel?' · '+esc(durLabel):''}` :''}`;
         L.polyline(pts,{color,weight:1.5,opacity:.55,smoothFactor:1})
@@ -647,7 +648,7 @@ function refresh(){
   const f=filtered();
   drawMap(f);
   buildCharts(f);
-  buildTable(f);
+  buildTable(document.getElementById('flight-log-section').hidden ? [] : f);
   setTimeout(()=>map.invalidateSize(),50);
 }
 
@@ -669,7 +670,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="flight-model.js"></script>
-<script src="cockpit.js?v=20261207-spend"></script>
-<script src="manager.js?v=20261207-en"></script>
+<script src="cockpit.js?v=20261210-private"></script>
+<script src="manager.js?v=20261210-private"></script>
 </body>
 </html>

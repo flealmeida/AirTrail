@@ -1,5 +1,5 @@
 -- Run setup.sql (schema plus initial data) in your Supabase SQL Editor.
--- Public reads; only the specified account may insert or update. No deletes.
+-- Private flights: only the specified account may read, insert or update. No deletes.
 begin;
 create table if not exists public.airtrail_flights (
   id uuid primary key default gen_random_uuid(),
@@ -26,10 +26,12 @@ create table if not exists public.airtrail_flights (
 create unique index if not exists airtrail_flight_identity on public.airtrail_flights ((data->>'date'),(data->>'route'));
 alter table public.airtrail_flights enable row level security;
 revoke all on public.airtrail_flights from anon,authenticated;
-grant select on public.airtrail_flights to anon,authenticated;
+grant select on public.airtrail_flights to authenticated;
 grant insert,update on public.airtrail_flights to authenticated;
 drop policy if exists airtrail_public_read on public.airtrail_flights;
-create policy airtrail_public_read on public.airtrail_flights for select to anon,authenticated using (true);
+drop policy if exists airtrail_owner_read on public.airtrail_flights;
+create policy airtrail_owner_read on public.airtrail_flights for select to authenticated
+  using ((select auth.uid())='f6b50ef8-ae81-4d9d-a9a3-516dedb4256f'::uuid);
 drop policy if exists airtrail_owner_insert on public.airtrail_flights;
 create policy airtrail_owner_insert on public.airtrail_flights for insert to authenticated
   with check ((select auth.uid())='f6b50ef8-ae81-4d9d-a9a3-516dedb4256f'::uuid);
