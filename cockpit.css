@@ -37,3 +37,5 @@ body.login-view .manage{max-width:420px;padding:36px 32px;border:1px solid #d5e9
 
 /* Spending shares the annual chart; the original section retains the auth visibility signal. */
 #spend-section{display:none!important}
+
+#account-button{display:grid;place-items:center}
